@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>スタッフ成約ランキング 逆転シミュレーター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#EDF0F4; --surface:#FFFFFF; --ink:#1A2233; --muted:#5B6578; --line:#D5DAE3;
+  --docomo:#C8102E; --docomo-soft:#FBE7EA; --sub:#00806E; --sub-soft:#E1F3F0;
+  --gold:#C98A00; --gold-soft:#FFF4D6; --me:#2546A8; --me-soft:#E5EBFA;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12161F; --surface:#1B212C; --ink:#E8ECF2; --muted:#9AA3B5; --line:#2E3646;
+    --docomo:#FF5468; --docomo-soft:#3A1E25; --sub:#34C8AF; --sub-soft:#15332F;
+    --gold:#F2B630; --gold-soft:#3A3018; --me:#8EA8FF; --me-soft:#232C47;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12161F; --surface:#1B212C; --ink:#E8ECF2; --muted:#9AA3B5; --line:#2E3646;
+  --docomo:#FF5468; --docomo-soft:#3A1E25; --sub:#34C8AF; --sub-soft:#15332F;
+  --gold:#F2B630; --gold-soft:#3A3018; --me:#8EA8FF; --me-soft:#232C47;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;font-size:15px;line-height:1.6}
+.num{font-family:"Barlow Condensed","Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+header.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+h1{font-size:1.45rem;margin:0;font-weight:700;letter-spacing:.02em}
+.sub-title{color:var(--muted);font-size:.88rem;margin:2px 0 0}
+.filebtn{display:inline-flex;align-items:center;gap:8px;border:1.5px dashed var(--line);background:var(--surface);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:.88rem;color:var(--ink)}
+.filebtn:hover{border-color:var(--me)}
+.filebtn input{display:none}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 16px;align-items:end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted)}
+select,input[type=date],input[type=number]{font:inherit;font-size:.95rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0;width:100%}
+select:focus,input:focus,button:focus-visible,.filebtn:focus-within{outline:2px solid var(--me);outline-offset:1px}
+details.adv{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+details.adv summary{cursor:pointer;font-size:.85rem;color:var(--muted)}
+.adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 16px;margin-top:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:inherit;font-size:.85rem;border:0;background:var(--bg);color:var(--muted);padding:7px 11px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.chk{display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--ink)}
+.basis{margin-top:10px;font-size:.82rem;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+.cat{border-top:5px solid var(--c)}
+.cat.docomo{--c:var(--docomo);--cs:var(--docomo-soft)}
+.cat.subm{--c:var(--sub);--cs:var(--sub-soft)}
+.cat-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.cat-head h2{margin:0;font-size:1.1rem;color:var(--c)}
+.goal{display:flex;align-items:center;gap:6px;font-size:.9rem}
+.goal input{width:70px;text-align:center;font-weight:700}
+.stepper{font:inherit;width:30px;height:34px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer;font-size:1.05rem}
+.now{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 4px;font-size:.85rem;color:var(--muted)}
+.now b{color:var(--ink);font-size:1.25rem;margin-right:2px}
+.hero{background:var(--cs);border-radius:8px;padding:14px 16px;margin-top:10px}
+.hero .lead{font-size:.86rem;margin:0 0 4px}
+.big-row{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:baseline}
+.big{font-size:3.1rem;font-weight:700;line-height:1;color:var(--c)}
+.big small{font-size:1rem;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;margin-left:4px;color:var(--ink)}
+.mid{font-size:1.9rem;font-weight:700;line-height:1}
+.mid small{font-size:.85rem;font-family:"Zen Kaku Gothic New",sans-serif;margin-left:3px}
+.unit-l{font-size:.78rem;color:var(--muted);display:block;margin-bottom:2px}
+.compare{margin-top:12px;font-size:.88rem}
+.pace-bar{position:relative;height:12px;background:var(--bg);border-radius:6px;margin:6px 0 4px;overflow:hidden}
+.pace-bar .mine{position:absolute;left:0;top:0;bottom:0;background:var(--me);border-radius:6px}
+.pace-bar .need{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--c)}
+.pace-legend{display:flex;justify-content:space-between;font-size:.76rem;color:var(--muted)}
+.note-ok{color:var(--sub);font-weight:700}
+.note-up{color:var(--c);font-weight:700}
+.tbl-wrap{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:.83rem;min-width:470px}
+th,td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--muted);font-size:.76rem}
+td.l,th.l{text-align:left}
+tr.me td{background:var(--me-soft);font-weight:700}
+tr.rival td{background:var(--gold-soft)}
+tr.gap td{color:var(--muted);text-align:center;font-size:.75rem;padding:2px}
+.tag{display:inline-block;font-size:.68rem;padding:0 5px;border-radius:4px;margin-left:4px;vertical-align:1px}
+.tag.me{background:var(--me);color:var(--surface)}
+.tag.rv{background:var(--gold);color:#1A1200}
+.bar{display:inline-block;height:7px;border-radius:4px;background:var(--c);vertical-align:middle;opacity:.55}
+tr.me .bar{background:var(--me);opacity:1}
+.items{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:12px 12px 8px}
+.items h3{margin:0 0 2px;font-size:.95rem}
+.items .hint{margin:0 0 8px;font-size:.78rem;color:var(--muted)}
+.items table{min-width:520px}
+.items td input[type=number]{width:62px;padding:4px 6px;text-align:right;font-family:"Barlow Condensed",sans-serif;font-size:1rem}
+.items tr.off td{color:var(--muted)}
+.items tr.zero td{background:var(--bg)}
+.items tfoot td{border-bottom:0;font-weight:700;padding-top:9px}
+.items .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.linkbtn{font:inherit;font-size:.8rem;background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
+.linkbtn:hover{border-color:var(--c)}
+.res-ok{color:var(--sub)} .res-ng{color:var(--c)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:18px;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:8px;font-size:.88rem;display:none;z-index:20}
+.empty{color:var(--muted);font-size:.9rem;padding:20px 0}
+@media (prefers-reduced-motion:no-preference){.hero{transition:background .2s}}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.printbtn{font:inherit;font-size:.88rem;font-weight:700;border:0;background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:8px;cursor:pointer}
+.printbtn:hover{opacity:.88}
+#sheet{display:none}
+@media print{
+  @page{size:A4 portrait;margin:9mm 10mm}
+  html,body{background:#fff!important;color:#1A2233!important;margin:0!important;padding:0!important}
+  :root{padding:0!important}
+  .wrap,.toast{display:none!important}
+  #sheet{display:block}
+}
+#sheet{font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;color:#1A2233;width:186mm;margin:0 auto;box-sizing:border-box;font-size:9.5pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#sheet .num{font-family:"Barlow Condensed","Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+#sheet .sh-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #1A2233;padding-bottom:2.5mm;margin-bottom:3mm}
+#sheet .sh-title{font-size:20pt;font-weight:700;letter-spacing:.06em;line-height:1.1}
+#sheet .sh-who{font-size:15pt;font-weight:700;margin-top:1.2mm}
+#sheet .sh-who small{font-size:10pt;font-weight:500;margin-left:3mm;color:#5B6578}
+#sheet .sh-meta{text-align:right;font-size:8.5pt;color:#5B6578;line-height:1.55}
+#sheet .sh-cat{border:1.2px solid #D5DAE3;border-left:4.5mm solid var(--sc);border-radius:2mm;padding:2.6mm 3.4mm 2.8mm;margin-bottom:2.6mm;break-inside:avoid}
+#sheet .sh-cat.docomo{--sc:#C8102E;--sb:#FBE7EA}
+#sheet .sh-cat.sub{--sc:#00806E;--sb:#E1F3F0}
+#sheet .sh-cat h2{margin:0;font-size:13pt;color:var(--sc);display:flex;justify-content:space-between;align-items:baseline}
+#sheet .sh-cat h2 span{font-size:9pt;color:#5B6578;font-weight:500}
+#sheet .sh-goal{display:grid;grid-template-columns:34mm 1fr 1fr 1fr;gap:2.5mm;margin-top:2mm;align-items:stretch}
+#sheet .sh-box{background:var(--sb);border-radius:1.6mm;padding:1.8mm 2.4mm}
+#sheet .sh-box .lb{font-size:7.8pt;color:#5B6578;display:block}
+#sheet .sh-box .v{font-size:22pt;font-weight:700;line-height:1.05;color:var(--sc)}
+#sheet .sh-box .v small{font-size:9pt;color:#1A2233;margin-left:1mm;font-family:"Zen Kaku Gothic New",sans-serif}
+#sheet .sh-box.rank{background:var(--sc);color:#fff}
+#sheet .sh-box.rank .lb{color:#fff;opacity:.85}
+#sheet .sh-box.rank .v{color:#fff;font-size:26pt}
+#sheet .sh-box.rank .v small{color:#fff}
+#sheet .sh-note{font-size:8.6pt;margin:1.8mm 0 0}
+#sheet table{border-collapse:collapse;width:100%;margin-top:2mm;font-size:8.6pt}
+#sheet th,#sheet td{border-bottom:.6px solid #D5DAE3;padding:.6mm 1.6mm;text-align:right;white-space:nowrap}
+#sheet th{font-weight:500;color:#5B6578;font-size:7.6pt;background:#F3F5F8}
+#sheet td.l,#sheet th.l{text-align:left;white-space:normal}
+#sheet td.chk{width:8mm;text-align:center;color:#9AA3B5}
+#sheet tfoot td{font-weight:700;border-bottom:0}
+#sheet .sh-rec h2{font-size:11pt;margin:0 0 1.5mm}
+#sheet .sh-rec table{margin-top:0;table-layout:fixed}
+#sheet .sh-rec th,#sheet .sh-rec td{border:.6px solid #9AA3B5;text-align:center;padding:0;height:6.6mm;font-size:7pt}
+#sheet .sh-rec th.rh{width:15mm;background:#F3F5F8}
+#sheet .sh-decl{margin-top:3mm;border:1.2px solid #1A2233;border-radius:2mm;padding:2mm 3mm;min-height:13mm}
+#sheet .sh-decl .lb{font-size:8.5pt;font-weight:700}
+#sheet .sh-foot{margin-top:2mm;font-size:7pt;color:#5B6578}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>スタッフ成約ランキング 逆転シミュレーター</h1>
+      <p class="sub-title" id="dataInfo"></p>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="printbtn" id="printBtn">目標シートを印刷（A4）</button>
+      <label class="filebtn">新しい「提案サービス成約点数」Excelを読み込む<input type="file" id="file" accept=".xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label>
+    </div>
+  </header>
+
+  <section class="panel empty-state" id="emptyState" hidden>
+    <h2 style="margin:0 0 6px;font-size:1.1rem">はじめに Excel を読み込んでください</h2>
+    <p style="margin:0 0 12px;color:var(--muted);font-size:.9rem">このページにはスタッフのデータが入っていません。最新の「提案サービス成約点数」Excel を読み込むと、ランキングと目標が計算できます。読み込んだデータはこの端末だけに保存され、どこにも送られません。</p>
+    <label class="printbtn" style="display:inline-block">Excel を選んで読み込む<input type="file" id="file0" accept=".xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="display:none"></label>
+  </section>
+  <section class="panel" id="mainPanel">
+    <div class="controls">
+      <label class="f">店舗<select id="store"></select></label>
+      <label class="f">スタッフ<select id="staff"></select></label>
+      <label class="f">1か月の出勤日数<input type="number" id="work" min="1" max="31" step="1" value="20"></label>
+      <label class="f">いつまでに逆転するか
+        <select id="deadline">
+          <option value="end">期末まで</option>
+          <option value="month">今月末まで</option>
+          <option value="custom">日付を指定</option>
+        </select>
+      </label>
+      <label class="f" id="customWrap" hidden>期限の日付<input type="date" id="customDate"></label>
+      <div class="f" style="gap:6px">
+        <span style="font-size:.8rem;color:var(--muted)">ほかのスタッフの伸び</span>
+        <div class="seg" role="group" aria-label="ほかのスタッフの伸び">
+          <button type="button" data-mode="grow" aria-pressed="true">今のペースで伸びる</button>
+          <button type="button" data-mode="rate" aria-pressed="false">伸び率を指定</button>
+        </div>
+      </div>
+      <label class="f" id="rateWrap" hidden>ほかのスタッフの伸び率（今のペースに対する％）<input type="number" id="rate" min="0" max="300" step="5" value="80"></label>
+    </div>
+    <details class="adv">
+      <summary>集計期間と営業日の設定</summary>
+      <div class="adv-grid">
+        <label class="f">当期の開始日<input type="date" id="pStart"></label>
+        <label class="f">当期の終了日<input type="date" id="pEnd"></label>
+        <label class="f">データの集計日（この日まで反映）<input type="date" id="dDate"></label>
+        <label class="f">1か月の定休日数<input type="number" id="closed" min="0" max="10" step="1"></label>
+        <label class="chk"><input type="checkbox" id="noHelper">ヘルパーと特販を順位から外す</label>
+      </div>
+    </details>
+    <p class="basis" id="basis"></p>
+  </section>
+
+  <div class="grid2" id="mainGrid">
+    <section class="panel cat docomo" id="cat-0"></section>
+    <section class="panel cat subm" id="cat-1"></section>
+  </div>
+
+  <p class="footnote">
+    計算の考え方：これまでの月あたり＝当期の合計点数 ÷ 経過した月数（営業日ベース）。1日あたりは、月あたり ÷ 1か月の出勤日数で、出勤した日1日あたりの数字です。残り期間も同じ出勤日数で出勤する前提で計算しています。<br>
+    「今のペースで伸びる」では、ほかのスタッフ全員がこれまでと同じペースで期限まで伸びたと仮定し、期限時点で目標の順位に入るのに必要な点数を出します。「伸び率を指定」では、ほかのスタッフのペースを指定した割合で計算します（例：80％＝今のペースの8割、120％＝今より2割増し）。0％にすると、ほかのスタッフが伸びない場合（今の点差だけを埋める最低ライン）になります。<br>
+    「約◯件」は、そのスタッフのこれまでの1件あたり平均点数で換算した目安です。順位は合計点数の多い順で、同点は同じ順位として数えています。<br>
+    商材ごとの目安は、当期の商材別件数×1件の点数から、その人の得意な商材の割合を出して、必要な点数を割り振っています。副商材はPIKAPRO・広告ブロック・HOZON・ケイタイサポート・あんしんセキュリティ・Photo Cube、それ以外をドコモ商材として集計しています（当期データの合計点数と一致することを確認済み）。
+  </p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div id="sheet" aria-hidden="true"></div>
+
+<script>
+const EMBED = {"date":null,"staff":[],"items":null};
+const CATS = [
+  {key:"docomo", name:"ドコモ商材", p:3, c:4},
+  {key:"sub", name:"副商材", p:5, c:6}
+];
+const LS = "rkgyakuten:v1";
+let state = {data:EMBED, mode:"grow", goals:[null,null], plan:[{},{}], sel:[{},{}], showZero:[false,false], ctx:[null,null], minCnt:[1,1]};
+function resetPlans(){ state.plan=[{},{}]; state.sel=[{},{}]; state.showZero=[false,false]; }
+
+function load(){ try{ return JSON.parse(localStorage.getItem(LS)||"{}"); }catch(e){ return {}; } }
+function save(obj){ try{ const cur=load(); localStorage.setItem(LS, JSON.stringify(Object.assign(cur,obj))); }catch(e){} }
+
+const $ = id => document.getElementById(id);
+const fmt = (n,d=0)=> (isFinite(n)? n.toLocaleString("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d}) : "－");
+const parseD = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const addDays = (d,n)=>{ const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+const dim = d => new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+const md = d => `${d.getMonth()+1}/${d.getDate()}`;
+
+// 営業日数（定休日は月ごとに按分）
+function opDays(from,to,closed){
+  let s=0; for(let d=new Date(from); d<=to; d=addDays(d,1)){ const n=dim(d); s += Math.max(0,(n-closed))/n; }
+  return s;
+}
+function defaultPeriod(dataDate){
+  const y=dataDate.getFullYear(), m=dataDate.getMonth()+1;
+  if(m>=4 && m<=9) return [new Date(y,3,1), new Date(y,8,30)];
+  if(m>=10) return [new Date(y,9,1), new Date(y+1,2,31)];
+  return [new Date(y-1,9,1), new Date(y,2,31)];
+}
+const isHelper = s => /ヘルパー/.test(s[2]) || s[0]==="特販";
+
+function initPeriod(){
+  const dd = parseD(state.data.date);
+  const [ps,pe] = defaultPeriod(dd);
+  $("dDate").value = state.data.date;
+  $("pStart").value = iso(ps); $("pEnd").value = iso(pe);
+  if(!$("customDate").value) $("customDate").value = iso(pe);
+  $("dataInfo").textContent = `${dd.getFullYear()}年${dd.getMonth()+1}月${dd.getDate()}日までの当期実績（${state.data.staff.length}人）` + (state.data.src? `　読込：${state.data.src}`:"");
+}
+function fillStores(){
+  const stores=[...new Set(state.data.staff.map(s=>s[0]))];
+  $("store").innerHTML = stores.map(s=>`<option>${esc(s)}</option>`).join("");
+}
+function fillStaff(){
+  const st=$("store").value;
+  const list=state.data.staff.filter(s=>s[0]===st);
+  $("staff").innerHTML = list.map(s=>`<option value="${s[1]}">${esc(s[2])}</option>`).join("");
+}
+function esc(t){ return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function calc(){
+  const closed = Math.max(0, Number($("closed").value)||0);
+  const ps=parseD($("pStart").value), pe=parseD($("pEnd").value), dd=parseD($("dDate").value);
+  let dl;
+  const dsel=$("deadline").value;
+  if(dsel==="end") dl=pe;
+  else if(dsel==="month") dl=new Date(dd.getFullYear(), dd.getMonth()+1, 0);
+  else dl=parseD($("customDate").value||iso(pe));
+  if(dl>pe) dl=pe;
+  const E0 = opDays(ps,dd,closed);
+  const R0 = opDays(addDays(dd,1),dl,closed);
+  const pm0 = opDays(ps,pe,closed) / ((pe.getFullYear()-ps.getFullYear())*12 + pe.getMonth()-ps.getMonth()+1);
+  const work = Math.max(1, Math.round(Number($("work").value)||20));
+  const E = E0/pm0*work, R = R0/pm0*work, perMonth = work;
+  const remainCal = Math.round((dl-dd)/864e5);
+  $("basis").textContent = `当期 ${md(ps)}〜${md(pe)}／経過 約${fmt(E0/pm0,1)}か月（${md(ps)}〜${md(dd)}）＝約${fmt(E,1)}出勤日／残り 約${fmt(R0/pm0,1)}か月（${md(addDays(dd,1))}〜${md(dl)}、${remainCal}日間）＝約${fmt(R,1)}出勤日／1か月の出勤 ${work}日`;
+
+  const code = Number($("staff").value);
+  const me = state.data.staff.find(s=>s[0]===$("store").value && s[1]===code);
+  const pool = state.data.staff.filter(s=> s===me || !($("noHelper").checked && isHelper(s)));
+  save({store:$("store").value, staff:code});
+
+  CATS.forEach((cat,i)=>render(i,cat,me,pool,{E,R,perMonth,dl,dd,dsel}));
+}
+
+function render(i,cat,me,pool,t){
+  const el=$("cat-"+i);
+  state.res = state.res || [null,null]; state.res[i] = null;
+  if(!me){ el.innerHTML=`<p class="empty">スタッフを選んでください。</p>`; return; }
+  if(t.R<=0){ el.innerHTML=`<h2 style="margin:0;color:var(--c)">${cat.name}</h2><p class="empty">期限が集計日より後になるように設定してください。</p>`; return; }
+  const rate = state.mode==="grow" ? 1 : Math.max(0, Number($("rate").value)||0)/100;
+  const grow = rate>0;
+  const rows = pool.map(s=>{
+    const cur=s[cat.p], pace=t.E>0? cur/t.E : 0;
+    return {s, cur, cnt:s[cat.c], pace, proj: cur + pace*rate*t.R, month:s[cat.p+4]};
+  });
+  const mine = rows.find(r=>r.s===me);
+  mine.proj = mine.cur + mine.pace*t.R; // 自分は今のペースで予測
+  const others = rows.filter(r=>r!==mine);
+  const curRank = 1 + others.filter(r=>r.cur>mine.cur).length;
+  const projRankMine = 1 + others.filter(r=>r.proj>mine.proj).length;
+  const maxRank = rows.length;
+
+  let goal = state.goals[i];
+  if(goal==null){ goal = Math.max(1, curRank - (curRank>10? 5 : curRank>1? 1 : 0)); }
+  goal = Math.min(Math.max(1,Math.round(goal)), maxRank);
+  state.goals[i]=goal;
+
+  const byProj = [...others].sort((a,b)=>b.proj-a.proj);
+  const rival = byProj[goal-1]; // 期限時点でこの人を上回ればgoal位
+  const needTotal = rival ? Math.floor(rival.proj)+1 : 0;
+  const gain = Math.max(0, needTotal - mine.cur);
+  const reqDay = gain / t.R;
+  const reqMonth = reqDay * t.perMonth;
+  const pastMonth = mine.pace * t.perMonth;
+  const unit = mine.cnt>0 ? mine.cur/mine.cnt : (()=>{ const a=rows.reduce((x,r)=>x+r.cur,0), b=rows.reduce((x,r)=>x+r.cnt,0); return b? a/b : 0; })();
+  const reqCntDay = unit? reqDay/unit : NaN;
+  const reqCntMonth = unit? reqMonth/unit : NaN;
+  const extraDay = reqDay - mine.pace;
+  const ratio = mine.pace>0 ? reqDay/mine.pace : Infinity;
+  const curHolder = [...others].sort((a,b)=>b.cur-a.cur)[goal-1];
+
+  const dlText = t.dsel==="end" ? "期末" : `${md(t.dl)}`;
+  let verdict;
+  if(gain===0) verdict = `<span class="note-ok">今の点数のままでも${dlText}時点で${goal}位以内の見込みです。</span>`;
+  else if(extraDay<=0) verdict = `<span class="note-ok">今のペースを続ければ届く見込みです（1日あたり${fmt(-extraDay,1)}点の余裕）。</span>`;
+  else verdict = `<span class="note-up">今のペースより1日あたり ＋${fmt(extraDay,1)}点（${isFinite(ratio)? fmt(ratio,2)+"倍":"新たに積み上げ"}）が必要です。</span>`;
+
+  state.res[i] = {name:cat.name, goal, curRank, maxRank, projRankMine, cur:mine.cur, cnt:mine.cnt, pace:mine.pace, reqDay, reqMonth, gain, needTotal, extraDay, ratio, reqCntDay, reqCntMonth, unit, dlText, rival: rival? rival.s[2]:null, rivalStore: rival? rival.s[0]:null};
+  state.T = t;
+  const scale = Math.max(reqDay, mine.pace)*1.15 || 1;
+  el.innerHTML = `
+    <div class="cat-head">
+      <h2>${cat.name}</h2>
+      <div class="goal">
+        <span>目標</span>
+        <button class="stepper" type="button" data-step="-1" aria-label="目標の順位を上げる">−</button>
+        <input type="number" min="1" max="${maxRank}" value="${goal}" aria-label="${cat.name}の目標順位" class="num">
+        <button class="stepper" type="button" data-step="1" aria-label="目標の順位を下げる">＋</button>
+        <span>位</span>
+      </div>
+    </div>
+    <div class="now">
+      <span>現在 <b class="num">${curRank}</b>位 / ${maxRank}人</span>
+      <span>当期 <b class="num">${fmt(mine.cur)}</b>点（${fmt(mine.cnt)}件）</span>
+      <span>今月 <b class="num">${fmt(mine.month)}</b>点</span>
+      <span>今のペースなら${dlText}に <b class="num">${projRankMine}</b>位の見込み</span>
+    </div>
+    <div class="hero">
+      <p class="lead">${dlText}までに${goal}位に入るには、あと <b class="num" style="font-size:1.1rem">${fmt(gain)}</b>点（${dlText}時点で ${fmt(needTotal)}点）</p>
+      <div class="big-row">
+        <div><span class="unit-l">出勤1日あたり</span><span class="big num">${fmt(reqDay,1)}<small>点</small></span></div>
+        <div><span class="unit-l">1か月あたり</span><span class="mid num">${fmt(reqMonth)}<small>点</small></span></div>
+        <div><span class="unit-l">件数の目安</span><span class="mid num">${isFinite(reqCntDay)? fmt(reqCntDay,1):"－"}<small>件/日</small></span>
+          <span class="unit-l" style="margin-top:3px">約${isFinite(reqCntMonth)? fmt(reqCntMonth,1):"－"}件/月（1件 平均${fmt(unit,1)}点）</span></div>
+      </div>
+      <div class="compare">
+        これまでのペース：<b class="num">${fmt(mine.pace,1)}</b>点/日　<b class="num">${fmt(pastMonth)}</b>点/月
+        <div class="pace-bar" aria-hidden="true">
+          <div class="mine" style="width:${Math.min(100,mine.pace/scale*100)}%"></div>
+          <div class="need" style="left:${Math.min(99.5,reqDay/scale*100)}%"></div>
+        </div>
+        <div class="pace-legend"><span>青＝これまでのペース</span><span>縦線＝必要なペース</span></div>
+        <div style="margin-top:6px">${verdict}</div>
+        ${rival? `<div style="margin-top:4px;font-size:.82rem;color:var(--muted)">超える相手：${esc(rival.s[2])}さん（${esc(rival.s[0])}）${grow? `${dlText}予測 ${fmt(rival.proj)}点・想定ペース ${fmt(rival.pace*rate,1)}点/日${rate!==1? `（これまで ${fmt(rival.pace,1)}点/日の${fmt(rate*100)}％）`:""}`:`現在 ${fmt(rival.cur)}点のまま`}${curHolder && curHolder!==rival? `／いま${goal}位は ${esc(curHolder.s[2])}さん（${fmt(curHolder.cur)}点）`:""}</div>`:""}
+      </div>
+    </div>
+    ${itemsBlock(i,me,reqMonth,t,dlText,goal)}
+    ${ladder(rows,mine,rival,curRank,goal,grow,dlText)}
+  `;
+  wireItems(i,el);
+  const inp = el.querySelector(".goal input");
+  inp.addEventListener("change",()=>{ state.goals[i]=Number(inp.value)||1; state.plan[i]={}; save({goals:state.goals}); calc(); });
+  el.querySelectorAll(".stepper").forEach(b=>b.addEventListener("click",()=>{ state.goals[i]=goal+Number(b.dataset.step); state.plan[i]={}; save({goals:state.goals}); calc(); }));
+}
+
+function perDayText(perMonthCnt, perMonthDays){
+  const d = perMonthCnt / perMonthDays;
+  if(d<=0) return "－";
+  if(d>=1) return `1日 ${fmt(d,1)}件`;
+  return `${fmt(1/d,1)}日に1件`;
+}
+function itemsBlock(i,me,reqMonth,t,dlText,goal){
+  const items = state.data.items; const cnts = me[11];
+  if(!items || !cnts){ state.ctx[i]=null; return ""; }
+  const list = items.map((it,k)=>({k,code:it[0],name:it[1],unit:+it[2]||0,cat:it[3],cnt:+cnts[k]||0})).filter(x=>x.cat===i && x.unit>0);
+  list.forEach(x=>{ if(state.sel[i][x.code]===undefined) state.sel[i][x.code] = x.cnt>=Math.max(1,state.minCnt[i]); });
+  const done = list.filter(x=>x.cnt>0).sort((a,b)=>b.cnt*b.unit-a.cnt*a.unit);
+  const zero = list.filter(x=>x.cnt===0);
+  const active = list.filter(x=>state.sel[i][x.code]);
+  const base = active.reduce((s,x)=>s+x.cnt*x.unit,0);
+  const pastMonthPts = base / t.E * t.perMonth;
+  const factor = pastMonthPts>0 ? reqMonth/pastMonthPts : 0;
+  list.forEach(x=>{
+    x.past = x.cnt / t.E * t.perMonth;
+    x.auto = state.sel[i][x.code] && base>0 ? x.cnt*reqMonth/base : 0;
+    const m = state.plan[i][x.code];
+    x.plan = m!==undefined ? m : (state.sel[i][x.code] ? Math.ceil(x.auto*10)/10 : 0);
+  });
+  state.ctx[i] = {list, reqMonth, perMonth:t.perMonth};
+  const showZ = state.showZero[i];
+  const row = x => {
+    const on = state.sel[i][x.code];
+    return `<tr class="${on?"":"off"} ${x.cnt===0?"zero":""}" data-code="${esc(x.code)}">
+      <td class="l"><label class="chk"><input type="checkbox" data-sel="${esc(x.code)}" ${on?"checked":""}>${esc(x.name)}</label></td>
+      <td class="num">${fmt(x.unit)}</td>
+      <td class="num">${fmt(x.cnt)}</td>
+      <td class="num">${fmt(x.past,1)}</td>
+      <td class="num">${on && x.auto>0 ? fmt(x.auto,1) : "－"}</td>
+      <td><input type="number" min="0" step="1" data-plan="${esc(x.code)}" value="${+x.plan.toFixed(1)}" ${on?"":"disabled"} aria-label="${esc(x.name)}の計画件数（月）"></td>
+      <td class="num" data-pd="${esc(x.code)}">${perDayText(x.plan,t.perMonth)}</td>
+    </tr>`;
+  };
+  let body = done.map(row).join("");
+  if(showZ) body += zero.map(row).join("");
+  const lead = reqMonth<=0
+    ? `今の点数のままで${dlText}時点の${goal}位に届く見込みのため、上積みは必要ありません。`
+    : (base>0 ? `得意な商材の割合はそのままで、全体を今の${fmt(factor,2)}倍にした場合の目安です。チェックを外した商材は計算から外れ、残りの商材で割り振り直します。`
+               : `チェックした商材に当期の実績がないため、自動では割り振れません。計画の件数を直接入れてください。`);
+  return `<div class="items">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <h3>商材ごとの目安（1か月あたり）</h3>
+      <label class="chk" style="font-size:.8rem">当期<input type="number" min="1" step="1" value="${state.minCnt[i]}" data-min style="width:52px;padding:3px 5px;text-align:center">件以上の商材を使う</label>
+    </div>
+    <p class="hint">${lead}</p>
+    <div data-foot-top style="background:var(--cs);border-radius:6px;padding:8px 10px;font-size:.88rem;font-weight:700;margin-bottom:4px"></div>
+    <div class="tbl-wrap" style="margin-top:4px"><table>
+      <thead><tr><th class="l">商材</th><th>1件の点数</th><th>当期件数</th><th>これまで 件/月</th><th>必要 件/月</th><th>計画 件/月</th><th>1日の目安</th></tr></thead>
+      <tbody>${body || `<tr><td class="l" colspan="7">当期の成約実績がまだありません。下のボタンから商材を表示して、計画を入れてください。</td></tr>`}</tbody>
+      <tfoot><tr><td class="l" colspan="7" data-foot></td></tr></tfoot>
+    </table></div>
+    <div class="act">
+      ${zero.length? `<button type="button" class="linkbtn" data-zero>${showZ? "実績のない商材を隠す":`実績のない商材も表示（${zero.length}商材）`}</button>`:""}
+      <button type="button" class="linkbtn" data-reset>計画を目安の件数に戻す</button>
+    </div>
+  </div>`;
+}
+function updateFoot(i,el){
+  updateFootBody(i,el);
+  const a=el.querySelector("[data-foot]"), b=el.querySelector("[data-foot-top]");
+  if(a&&b) b.innerHTML=a.innerHTML;
+}
+function updateFootBody(i,el){
+  const c=state.ctx[i]; if(!c) return;
+  const f=el.querySelector("[data-foot]"); if(!f) return;
+  const pts = c.list.filter(x=>state.sel[i][x.code]).reduce((s,x)=>s+(+x.plan||0)*x.unit,0);
+  const diff = pts - c.reqMonth;
+  const res = c.reqMonth<=0 ? `<span class="res-ok">上積みは不要です</span>`
+    : diff>=0 ? `<span class="res-ok">必要な${fmt(c.reqMonth)}点に届きます（＋${fmt(diff)}点）</span>`
+              : `<span class="res-ng">必要な${fmt(c.reqMonth)}点まで、あと月${fmt(-diff)}点（1日${fmt(-diff/c.perMonth,1)}点）足りません</span>`;
+  f.innerHTML = `計画の合計：月 <span class="num" style="font-size:1.15rem">${fmt(pts)}</span>点（1日 ${fmt(pts/c.perMonth,1)}点）　${res}`;
+}
+function wireItems(i,el){
+  const box=el.querySelector(".items"); if(!box) return;
+  updateFoot(i,el);
+  box.querySelectorAll("[data-sel]").forEach(cb=>cb.addEventListener("change",()=>{
+    state.sel[i][cb.dataset.sel]=cb.checked; delete state.plan[i][cb.dataset.sel]; calc();
+  }));
+  box.querySelectorAll("[data-plan]").forEach(inp=>inp.addEventListener("input",()=>{
+    const code=inp.dataset.plan, v=Math.max(0, Number(inp.value)||0);
+    state.plan[i][code]=v;
+    const x=state.ctx[i].list.find(y=>y.code===code); if(x) x.plan=v;
+    const pd=box.querySelector(`[data-pd="${CSS.escape(code)}"]`); if(pd) pd.textContent=perDayText(v,state.ctx[i].perMonth);
+    updateFoot(i,el);
+  }));
+  const mn=box.querySelector("[data-min]"); mn.addEventListener("change",()=>{ state.minCnt[i]=Math.max(1,Math.round(Number(mn.value)||1)); state.sel[i]={}; state.plan[i]={}; save({minCnt:state.minCnt}); calc(); });
+  const z=box.querySelector("[data-zero]"); if(z) z.addEventListener("click",()=>{ state.showZero[i]=!state.showZero[i]; calc(); });
+  box.querySelector("[data-reset]").addEventListener("click",()=>{ state.plan[i]={}; calc(); });
+}
+
+function ladder(rows,mine,rival,curRank,goal,grow,dlText){
+  const sorted=[...rows].sort((a,b)=>b.cur-a.cur);
+  const rankOf = r => 1 + rows.filter(x=>x.cur>r.cur).length;
+  const iMe = sorted.indexOf(mine), iRv = rival? sorted.indexOf(rival) : -1;
+  const keep = new Set();
+  const lo = Math.max(0, Math.min(goal-1, iMe, iRv<0?iMe:iRv) - 1);
+  const hi = Math.min(sorted.length-1, Math.max(iMe, iRv) + 1);
+  if(hi-lo <= 13){ for(let k=lo;k<=hi;k++) keep.add(k); }
+  else { [iMe,iRv,goal-1].forEach(c=>{ if(c<0)return; for(let k=c-2;k<=c+2;k++) if(k>=0&&k<sorted.length) keep.add(k); }); }
+  const idx=[...keep].sort((a,b)=>a-b);
+  const maxV = Math.max(...idx.map(k=>Math.max(sorted[k].cur, sorted[k].proj)), 1);
+  let html=`<div class="tbl-wrap"><table><thead><tr><th>順位</th><th class="l">スタッフ</th><th>当期点数</th><th>点/日</th><th>点/月</th><th>${dlText}予測</th><th class="l"></th></tr></thead><tbody>`;
+  let prev=-1;
+  idx.forEach(k=>{
+    if(prev>=0 && k>prev+1) html+=`<tr class="gap"><td colspan="7">︙</td></tr>`;
+    const r=sorted[k], isMe=r===mine, isRv=r===rival;
+    html+=`<tr class="${isMe?"me":isRv?"rival":""}"><td class="num">${rankOf(r)}</td>
+      <td class="l">${esc(r.s[2])}<span style="color:var(--muted);font-size:.74rem">　${esc(r.s[0])}</span>${isMe?'<span class="tag me">自分</span>':""}${isRv?'<span class="tag rv">超える相手</span>':""}</td>
+      <td class="num">${fmt(r.cur)}</td><td class="num">${fmt(r.pace,1)}</td><td class="num">${fmt(r.pace*(state._pm||1))}</td><td class="num">${fmt(r.proj)}</td>
+      <td class="l"><span class="bar" style="width:${Math.round(r.proj/maxV*70)}px"></span></td></tr>`;
+    prev=k;
+  });
+  return html+`</tbody></table></div>`;
+}
+
+// Excel 読込
+function readWorkbook(buf, fname){
+  const wb = XLSX.read(buf,{type:"array",cellDates:true});
+  const half = wb.SheetNames.find(n=>/半期/.test(n)&&/スタッフ実績/.test(n));
+  if(!half) throw new Error("「【半期】スタッフ実績」シートが見つかりません。提案サービス成約点数のファイルを選んでください。");
+  const grid = s => XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,defval:null,raw:true});
+  const findCols = g => { for(let r=0;r<6;r++){ const row=g[r]||[]; const d=row.findIndex(v=>v==="ドコモ商材"), s=row.findIndex(v=>v==="副商材"); if(d>=0&&s>=0) return [d,s,r]; } return null; };
+  const hg = grid(half); const hc = findCols(hg);
+  if(!hc) throw new Error("「ドコモ商材」「副商材」の見出しが見つかりません。");
+  const [dc,sc,hr]=hc;
+  const mName = wb.SheetNames.find(n=>/月間/.test(n)&&/スタッフ実績/.test(n));
+  const mm = new Map();
+  if(mName){ const mg=grid(mName), mc=findCols(mg); if(mc){ mg.slice(mc[2]+2).forEach(r=>{ if(r&&r[0]&&r[2]!=null) mm.set(r[0]+"|"+r[1],[+r[mc[0]+1]||0,+r[mc[0]+2]||0,+r[mc[1]+1]||0,+r[mc[1]+2]||0]); }); } }
+  const codeRow = hg[hr]||[], nameRow = hg[hr+1]||[], unitRow = hg[hr+2]||[];
+  const itemCols=[]; codeRow.forEach((v,ci)=>{ if(typeof v==="string" && /^[A-Z]\d{2}[a-z]?$/.test(v.trim()) && typeof unitRow[ci]==="number") itemCols.push(ci); });
+  const items = itemCols.map(ci=>[codeRow[ci].trim(), String(nameRow[ci]||codeRow[ci]), unitRow[ci], codeRow[ci].trim()[0]==="B"?1:0]);
+  const staff=[];
+  hg.slice(hr+2).forEach(r=>{
+    if(!r||!r[0]||r[2]==null||typeof r[0]!=="string") return;
+    const m=mm.get(r[0]+"|"+r[1])||[0,0,0,0];
+    staff.push([r[0], r[1], String(r[2]), +r[dc+1]||0, +r[dc+2]||0, +r[sc+1]||0, +r[sc+2]||0, ...m, itemCols.map(ci=>+r[ci]||0)]);
+  });
+  if(!staff.length) throw new Error("スタッフの行を読み取れませんでした。");
+  let date=null;
+  for(const n of wb.SheetNames.filter(n=>/月間|前日/.test(n))){
+    const ws=wb.Sheets[n]; for(const a of ["D1","A1"]){ const v=ws[a]&&ws[a].v; if(v instanceof Date){ date=v; break; } }
+    if(date) break;
+  }
+  if(!date){ const m=fname.match(/(20\d{2})(\d{2})(\d{2})/); if(m) date=addDays(new Date(+m[1],+m[2]-1,+m[3]),-1); }
+  if(!date) date=addDays(new Date(),-1);
+  return {date:iso(new Date(date.getFullYear(),date.getMonth(),date.getDate())), staff, items: items.length? items : null, src:fname};
+}
+function sheetCat(i, cls){
+  const r = state.res && state.res[i]; const c = state.ctx[i];
+  if(!r) return "";
+  const pm = state.T.perMonth;
+  let rows=[], planPts=0, more=0, morePts=0, moreCnt=0;
+  if(c){
+    const act = c.list.filter(x=>state.sel[i][x.code] && (+x.plan||0)>0).map(x=>({...x, pts:(+x.plan||0)*x.unit})).sort((a,b)=>b.pts-a.pts);
+    planPts = act.reduce((s,x)=>s+x.pts,0);
+    rows = act.slice(0,6); const rest = act.slice(6);
+    more = rest.length; morePts = rest.reduce((s,x)=>s+x.pts,0); moreCnt = rest.reduce((s,x)=>s+(+x.plan||0),0);
+  }
+  const diff = planPts - r.reqMonth;
+  const paceLine = r.gain===0 ? `今の点数のままでも${r.dlText}時点で${r.goal}位以内の見込みです。`
+    : r.extraDay<=0 ? `今のペース（出勤1日 ${fmt(r.pace,1)}点）を続ければ届く見込みです。`
+    : `今のペースは出勤1日 ${fmt(r.pace,1)}点。あと1日 <b>＋${fmt(r.extraDay,1)}点</b>（${isFinite(r.ratio)? fmt(r.ratio,2)+"倍":"新たに積み上げ"}）が必要です。`;
+  const tbl = rows.length ? `<table>
+      <thead><tr><th class="chk">✓</th><th class="l">計画する商材</th><th>1件の点数</th><th>計画 件/月</th><th>点/月</th><th>1日の目安</th></tr></thead>
+      <tbody>${rows.map(x=>`<tr><td class="chk">□</td><td class="l">${esc(x.name)}</td><td class="num">${fmt(x.unit)}</td><td class="num">${fmt(+x.plan,1)}</td><td class="num">${fmt(x.pts)}</td><td>${perDayText(+x.plan, pm)}</td></tr>`).join("")}
+      ${more? `<tr><td class="chk">□</td><td class="l">ほか ${more}商材</td><td></td><td class="num">${fmt(moreCnt,1)}</td><td class="num">${fmt(morePts)}</td><td></td></tr>`:""}</tbody>
+      <tfoot><tr><td></td><td class="l">計画の合計</td><td></td><td></td><td class="num">${fmt(planPts)}</td><td>${r.reqMonth>0? (diff>=0? "必要点数に到達":"あと月"+fmt(-diff)+"点") : ""}</td></tr></tfoot>
+    </table>` : "";
+  return `<section class="sh-cat ${cls}">
+    <h2>${esc(r.name)}<span>現在 ${r.curRank}位 / ${r.maxRank}人　当期 ${fmt(r.cur)}点</span></h2>
+    <div class="sh-goal">
+      <div class="sh-box rank"><span class="lb">${r.dlText}までの目標</span><span class="v num">${r.goal}<small>位</small></span></div>
+      <div class="sh-box"><span class="lb">出勤1日あたり</span><span class="v num">${fmt(r.reqDay,1)}<small>点</small></span></div>
+      <div class="sh-box"><span class="lb">1か月あたり</span><span class="v num">${fmt(r.reqMonth)}<small>点</small></span></div>
+      <div class="sh-box"><span class="lb">件数の目安</span><span class="v num">${isFinite(r.reqCntDay)? fmt(r.reqCntDay,1):"－"}<small>件/日</small></span></div>
+    </div>
+    <p class="sh-note">${r.dlText}までに あと <b>${fmt(r.gain)}点</b>（${r.dlText}時点で ${fmt(r.needTotal)}点）。${paceLine}</p>
+    ${tbl}
+  </section>`;
+}
+function buildSheet(){
+  const code = Number($("staff").value);
+  const me = state.data.staff.find(s=>s[0]===$("store").value && s[1]===code);
+  if(!me || !state.res || (!state.res[0] && !state.res[1])) return false;
+  const t = state.T, now = new Date();
+  const dl = t.dl;
+  const dlLabel = t.dsel==="end" ? `期末（${dl.getMonth()+1}/${dl.getDate()}）` : `${dl.getMonth()+1}/${dl.getDate()}`;
+  const work = Math.round(t.perMonth);
+  const dd = parseD(state.data.date);
+  const growTxt = state.mode==="grow" ? "今のペースで伸びる" : `今のペースの${fmt(Number($("rate").value)||0)}％`;
+  const days = Array.from({length:work},(_,k)=>k+1);
+  $("sheet").innerHTML = `
+    <div class="sh-head">
+      <div><div class="sh-title">わたしの目標シート</div>
+        <div class="sh-who">${esc(me[2])}<small>${esc(me[0])}</small></div></div>
+      <div class="sh-meta">作成日 ${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()}<br>
+        期限 ${dlLabel}／1か月の出勤 ${work}日<br>
+        ${dd.getMonth()+1}/${dd.getDate()}までの当期実績で計算</div>
+    </div>
+    ${sheetCat(0,"docomo")}
+    ${sheetCat(1,"sub")}
+    <section class="sh-rec">
+      <h2>毎日の記録（出勤した日に点数を書く）</h2>
+      <table>
+        <thead><tr><th class="rh">出勤日</th>${days.map(d=>`<th>${d}</th>`).join("")}</tr></thead>
+        <tbody>
+          <tr><th class="rh">日付</th>${days.map(()=>"<td></td>").join("")}</tr>
+          <tr><th class="rh">ドコモ点</th>${days.map(()=>"<td></td>").join("")}</tr>
+          <tr><th class="rh">副商材点</th>${days.map(()=>"<td></td>").join("")}</tr>
+        </tbody>
+      </table>
+    </section>
+    <div class="sh-decl"><span class="lb">わたしの宣言（毎日これをやる）</span></div>
+    <p class="sh-foot">ほかのスタッフの伸び：${growTxt}。数字は当期の実績から計算した目安です。</p>`;
+  return true;
+}
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.style.display="block"; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.display="none",4000); }
+
+$("printBtn").addEventListener("click",()=>{
+  if(!buildSheet()){ toast("店舗とスタッフを選んでから印刷してください。"); return; }
+  try{ window.print(); }catch(e){ toast("このページからは印刷できません。index.html をダウンロードして開いてから印刷してください。"); }
+});
+window.addEventListener("beforeprint",()=>{ buildSheet(); });
+["file","file0"].forEach(fid=>$(fid).addEventListener("change", async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    if(typeof XLSX==="undefined") throw new Error("Excelの読込機能を準備できませんでした。ページを開き直してください。");
+    const d = readWorkbook(new Uint8Array(await f.arrayBuffer()), f.name);
+    const keepStore=$("store").value, keepStaff=$("staff").value;
+    state.data=d; resetPlans(); save({data:d}); setReady();
+    initPeriod(); fillStores();
+    if([...$("store").options].some(o=>o.value===keepStore)) $("store").value=keepStore;
+    fillStaff(); if([...$("staff").options].some(o=>o.value===keepStaff)) $("staff").value=keepStaff;
+    calc(); toast(`${f.name} を読み込みました（${d.staff.length}人）`);
+  }catch(err){ toast(err.message); }
+  e.target.value="";
+}));
+
+$("store").addEventListener("change",()=>{ fillStaff(); state.goals=[null,null]; resetPlans(); calc(); });
+["staff","deadline","customDate","pStart","pEnd","dDate","closed","noHelper","rate","work"].forEach(id=>$(id).addEventListener("change",()=>{
+  $("customWrap").hidden = $("deadline").value!=="custom";
+  if(id==="closed") save({closed:$("closed").value});
+  if(id==="work") save({work:$("work").value});
+  if(id==="rate") save({rate:$("rate").value});
+  if(id==="staff"||id==="store"){ state.goals=[null,null]; resetPlans(); }
+  calc();
+}));
+document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{
+  state.mode=b.dataset.mode;
+  document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
+  $("rateWrap").hidden = state.mode!=="rate";
+  calc();
+}));
+
+// per-month factor for the table
+const _calc = calc;
+calc = function(){
+  const closed=Math.max(0,Number($("closed").value)||0), ps=parseD($("pStart").value), pe=parseD($("pEnd").value);
+  state._pm = Math.max(1, Math.round(Number($("work").value)||20));
+  _calc();
+};
+
+function setReady(){
+  const ok = state.data && state.data.staff && state.data.staff.length>0;
+  $("emptyState").hidden = ok;
+  ["mainPanel","mainGrid","printBtn"].forEach(id=>{ $(id).hidden = !ok; });
+  document.querySelector(".footnote").hidden = !ok;
+  if(!ok) $("dataInfo").textContent = "データ未読み込み";
+  return ok;
+}
+(function start(){
+  const saved=load();
+  if(saved.data && saved.data.staff && saved.data.staff.length && saved.data.items) state.data=saved.data;
+  $("closed").value = saved.closed ?? 1;
+  if(saved.rate!=null) $("rate").value = saved.rate;
+  if(!setReady()) return;
+  if(saved.work!=null) $("work").value = saved.work;
+  if(Array.isArray(saved.minCnt)) state.minCnt = saved.minCnt;
+  initPeriod(); fillStores();
+  if(saved.store && [...$("store").options].some(o=>o.value===saved.store)) $("store").value=saved.store;
+  fillStaff();
+  if(saved.staff!=null && [...$("staff").options].some(o=>o.value===String(saved.staff))) $("staff").value=String(saved.staff);
+  if(Array.isArray(saved.goals) && saved.store===$("store").value) state.goals=saved.goals;
+  calc();
+})();
+</script>
+</body>
+</html>
